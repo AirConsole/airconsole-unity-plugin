@@ -6,6 +6,10 @@ Release notes follow the [keep a changelog](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Fixed
+
+- **Android TV:** On a TV, the plugin builds the webview connection URL itself and does not wait for the client configuration request of the Android library. Earlier versions did not create the webview when that request failed.
+
 ## [2.6.4] - 2026-11-02
 
 ### Added

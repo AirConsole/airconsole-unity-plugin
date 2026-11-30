@@ -93,5 +93,16 @@ namespace NDream.AirConsole.PlayMode.Tests {
             StringAssert.Contains("&game-version=1", url);
         }
     }
+
+    /// <summary>
+    /// Covers <see cref="AirConsole.BuildLocalConnectionUrl"/>, the connection URL that the Editor and Android TV use.
+    /// </summary>
+    public class LocalConnectionUrlTests {
+        [TestCase("2.6.4", "client?id=androidunity-2.64&runtimePlatform=android")]
+        [TestCase("2.6.2", "client?id=androidunity-2.62&runtimePlatform=android")]
+        public void BuildsClientIdFromPluginVersion(string version, string expected) {
+            Assert.AreEqual(expected, AirConsole.BuildLocalConnectionUrl(version));
+        }
+    }
 }
 #endif
