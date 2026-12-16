@@ -1531,6 +1531,12 @@ namespace NDream.AirConsole {
 
         private bool _firstReady = true;
 
+        /// <summary>
+        /// Returns true when an Android game must register to OnGameAudioFocusChanged and has no listener. A TV does not need one.
+        /// </summary>
+        internal static bool IsMissingRequiredAudioFocusListener(bool isTv, OnGameAudioFocusChanged listeners) =>
+            !isTv && (listeners == null || listeners.GetInvocationList().Length == 0);
+
         // TODO(QAB-14400, QAB-14401): This does not yet work correctly - when going to web, we lose audio focus and due to that
         //  we do not regain it when coming back from web in OnReady. We need to distinguish between the two paths
         private void OnReady(JObject msg) {
@@ -1544,7 +1550,7 @@ namespace NDream.AirConsole {
             if (Application.platform == RuntimePlatform.Android) {
                 // Android based games must respect the volume change requests so we can correctly handle Android AudioFocus behavior as
                 //  demanded by Automotive on one side and Android 33+ on the other side.
-                if (OnGameAudioFocusChanged == null || OnGameAudioFocusChanged.GetInvocationList().Length == 0) {
+                if (IsMissingRequiredAudioFocusListener(IsTV(), OnGameAudioFocusChanged)) {
 #if UNITY_EDITOR
                     UnityEditor.EditorApplication.isPlaying = false;
                     throw new Exception("No listeners registered to OnGameAudioFocusChanged. Editor playback stopped.");

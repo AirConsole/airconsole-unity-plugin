@@ -104,5 +104,27 @@ namespace NDream.AirConsole.PlayMode.Tests {
             Assert.AreEqual(expected, AirConsole.BuildLocalConnectionUrl(version));
         }
     }
+
+    /// <summary>
+    /// Covers <see cref="AirConsole.IsMissingRequiredAudioFocusListener"/>: a TV does not need an audio focus listener.
+    /// </summary>
+    public class AudioFocusListenerRuleTests {
+        private static void Listener(bool hasAudioFocus, float newMaximumVolume) { }
+
+        [Test]
+        public void Tv_WithoutListener_IsNotMissing() {
+            Assert.IsFalse(AirConsole.IsMissingRequiredAudioFocusListener(true, null));
+        }
+
+        [Test]
+        public void OtherDevice_WithoutListener_IsMissing() {
+            Assert.IsTrue(AirConsole.IsMissingRequiredAudioFocusListener(false, null));
+        }
+
+        [Test]
+        public void OtherDevice_WithListener_IsNotMissing() {
+            Assert.IsFalse(AirConsole.IsMissingRequiredAudioFocusListener(false, Listener));
+        }
+    }
 }
 #endif

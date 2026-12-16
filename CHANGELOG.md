@@ -9,6 +9,7 @@ Release notes follow the [keep a changelog](https://keepachangelog.com/en/1.1.0/
 ### Fixed
 
 - **Android TV:** On a TV, the plugin builds the webview connection URL itself and does not wait for the client configuration request of the Android library. Earlier versions did not create the webview when that request failed.
+- **Android TV:** On a TV, `OnReady` no longer throws when no listener is registered to `OnGameAudioFocusChanged`. Automotive and other Android devices still require the listener.
 
 ## [2.6.4] - 2026-11-02
 
