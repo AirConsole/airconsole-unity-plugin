@@ -1531,6 +1531,12 @@ namespace NDream.AirConsole {
 
         private bool _firstReady = true;
 
+        /// <summary>
+        /// Returns true when an Android game must register to OnGameAudioFocusChanged and has no listener. A TV does not need one.
+        /// </summary>
+        internal static bool IsMissingRequiredAudioFocusListener(bool isTv, OnGameAudioFocusChanged listeners) =>
+            !isTv && (listeners == null || listeners.GetInvocationList().Length == 0);
+
         // TODO(QAB-14400, QAB-14401): This does not yet work correctly - when going to web, we lose audio focus and due to that
         //  we do not regain it when coming back from web in OnReady. We need to distinguish between the two paths
         private void OnReady(JObject msg) {
@@ -1544,7 +1550,7 @@ namespace NDream.AirConsole {
             if (Application.platform == RuntimePlatform.Android) {
                 // Android based games must respect the volume change requests so we can correctly handle Android AudioFocus behavior as
                 //  demanded by Automotive on one side and Android 33+ on the other side.
-                if (OnGameAudioFocusChanged == null || OnGameAudioFocusChanged.GetInvocationList().Length == 0) {
+                if (IsMissingRequiredAudioFocusListener(IsTV(), OnGameAudioFocusChanged)) {
 #if UNITY_EDITOR
                     UnityEditor.EditorApplication.isPlaying = false;
                     throw new Exception("No listeners registered to OnGameAudioFocusChanged. Editor playback stopped.");
@@ -2188,10 +2194,16 @@ namespace NDream.AirConsole {
             eventQueue.Enqueue(delegate { CreateAndroidWebview(connectionUrl); });
         }
 
-        private string ComputeUrlVersion(string version) {
+        private static string ComputeUrlVersion(string version) {
             string[] split = version.Split('.');
             return $"{split[0]}.{split[1]}{split[2]}";
         }
+
+        /// <summary>
+        /// Builds the connection URL without the client configuration request of the plugin.
+        /// </summary>
+        internal static string BuildLocalConnectionUrl(string version) =>
+            $"client?id=androidunity-{ComputeUrlVersion(version)}&runtimePlatform=android";
 
         private void InitWebView() {
             AirConsoleLogger.LogDevelopment(() => $"InitWebView: {androidGameVersion}");
@@ -2199,13 +2211,18 @@ namespace NDream.AirConsole {
             if (!string.IsNullOrEmpty(androidGameVersion)) {
                 PrepareWebviewOverlay();
                 if (Application.isEditor) {
-                    string connectionUrl = $"client?id=androidunity-{ComputeUrlVersion(Settings.VERSION)}&runtimePlatform=android";
-                    CreateAndroidWebview(connectionUrl);
+                    CreateAndroidWebview(BuildLocalConnectionUrl(Settings.VERSION));
                 } else if (IsAndroidRuntime) {
                     AirConsoleLogger.LogDevelopment(() =>
                         $"IsTvDevice: {_pluginManager.IsTV()}, IsAutomotiveDevice: {_pluginManager.IsAutomotive()}, IsNormalDevice: {_pluginManager.IsNormalDevice()}");
 
-                    if (_pluginManager.IsInitialized) {
+                    if (_pluginManager.IsTV()) {
+                        // A TV does not wait for the plugin, because a failed request blocks the webview.
+                        string connectionUrl = BuildLocalConnectionUrl(Settings.VERSION);
+                        AirConsoleLogger.LogDevelopment(() => $"InitWebView: TV device, use local connection url {connectionUrl}");
+
+                        CreateAndroidWebview(connectionUrl);
+                    } else if (_pluginManager.IsInitialized) {
                         string connectionUrl = _pluginManager.ConnectionUrl;
                         AirConsoleLogger.LogDevelopment(() => $"InitWebView: DataProviderInitialized, use connection url {connectionUrl}");
 
