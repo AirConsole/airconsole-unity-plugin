@@ -93,5 +93,38 @@ namespace NDream.AirConsole.PlayMode.Tests {
             StringAssert.Contains("&game-version=1", url);
         }
     }
+
+    /// <summary>
+    /// Covers <see cref="AirConsole.BuildLocalConnectionUrl"/>, the connection URL that the Editor and Android TV use.
+    /// </summary>
+    public class LocalConnectionUrlTests {
+        [TestCase("2.6.4", "client?id=androidunity-2.64&runtimePlatform=android")]
+        [TestCase("2.6.2", "client?id=androidunity-2.62&runtimePlatform=android")]
+        public void BuildsClientIdFromPluginVersion(string version, string expected) {
+            Assert.AreEqual(expected, AirConsole.BuildLocalConnectionUrl(version));
+        }
+    }
+
+    /// <summary>
+    /// Covers <see cref="AirConsole.IsMissingRequiredAudioFocusListener"/>: a TV does not need an audio focus listener.
+    /// </summary>
+    public class AudioFocusListenerRuleTests {
+        private static void Listener(bool hasAudioFocus, float newMaximumVolume) { }
+
+        [Test]
+        public void Tv_WithoutListener_IsNotMissing() {
+            Assert.IsFalse(AirConsole.IsMissingRequiredAudioFocusListener(true, null));
+        }
+
+        [Test]
+        public void OtherDevice_WithoutListener_IsMissing() {
+            Assert.IsTrue(AirConsole.IsMissingRequiredAudioFocusListener(false, null));
+        }
+
+        [Test]
+        public void OtherDevice_WithListener_IsNotMissing() {
+            Assert.IsFalse(AirConsole.IsMissingRequiredAudioFocusListener(false, Listener));
+        }
+    }
 }
 #endif
